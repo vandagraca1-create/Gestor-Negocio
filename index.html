@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestor de Negócio ENI</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#f7f7f5;--bg2:#ffffff;--bg3:#f0efe8;
+    --text:#1a1a1a;--text2:#666;--text3:#999;
+    --border:rgba(0,0,0,0.1);--border2:rgba(0,0,0,0.18);
+    --radius:8px;--radius-lg:12px;
+    --purple-50:#EEEDFE;--purple-400:#7F77DD;--purple-600:#534AB7;--purple-800:#3C3489;
+    --teal-50:#E1F5EE;--teal-400:#1D9E75;--teal-600:#0F6E56;--teal-800:#085041;
+    --amber-50:#FAEEDA;--amber-400:#BA7517;--amber-600:#854F0B;--amber-800:#633806;
+    --coral-50:#FAECE7;--coral-600:#993C1D;--coral-800:#712B13;
+    --red-50:#FCEBEB;--red-400:#E24B4A;--red-600:#A32D2D;--red-800:#791F1F;
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:14px;color:var(--text);background:var(--bg);min-height:100vh}
+  .app-wrap{max-width:960px;margin:0 auto;padding:16px}
+  .topbar{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+  .brand{font-size:17px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px}
+  .brand-dot{width:11px;height:11px;border-radius:50%;background:var(--teal-400)}
+  .topbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .year-tabs{display:flex;gap:4px}
+  .year-tab{padding:5px 13px;border:0.5px solid var(--border2);border-radius:var(--radius);font-size:12px;cursor:pointer;background:var(--bg2);color:var(--text2);transition:all .15s;font-family:inherit}
+  .year-tab.active{background:var(--purple-600);color:#fff;border-color:var(--purple-600)}
+  .export-btn{padding:6px 13px;border:0.5px solid var(--border2);border-radius:var(--radius);font-size:12px;cursor:pointer;background:var(--bg2);color:var(--text2);font-family:inherit;display:flex;align-items:center;gap:5px;transition:all .15s}
+  .export-btn:hover{background:var(--bg3)}
+  .layout{display:flex;gap:10px;align-items:flex-start}
+  .sidebar{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:8px;min-width:140px;flex-shrink:0;position:sticky;top:16px}
+  .side-btn{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:var(--radius);cursor:pointer;border:none;background:transparent;color:var(--text2);font-size:13px;text-align:left;transition:all .15s;width:100%;font-family:inherit}
+  .side-btn i{font-size:16px}
+  .side-btn:hover{background:var(--bg3);color:var(--text)}
+  .side-btn.active{background:var(--purple-50);color:var(--purple-800);font-weight:500}
+  .side-btn.active i{color:var(--purple-600)}
+  .content{flex:1;min-width:0}
+  .page{display:none}.page.active{display:block}
+  .sec{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;margin-top:18px}
+  .sec:first-child{margin-top:0}
+  .card{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;margin-bottom:10px}
+  .card h3{font-size:13px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:6px;color:var(--text)}
+  .krow{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:12px}
+  .kpi{background:var(--bg3);border-radius:var(--radius);padding:11px 13px}
+  .kpi .kl{font-size:11px;color:var(--text2);margin-bottom:3px}
+  .kpi .kv{font-size:18px;font-weight:600;color:var(--text)}
+  .kpi .ks{font-size:11px;color:var(--text3);margin-top:2px}
+  .month-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:14px}
+  .month-cell{border-radius:var(--radius);padding:10px 8px;text-align:center;cursor:pointer;border:1.5px solid transparent;transition:all .15s;background:var(--bg3)}
+  .month-cell:hover{border-color:var(--purple-400)}
+  .month-cell.selected{border-color:var(--purple-600);background:var(--purple-50)}
+  .month-cell.has-data{background:var(--teal-50)}
+  .month-cell.has-data.selected{border-color:var(--teal-600);background:#9FE1CB}
+  .month-cell .mn{font-size:11px;color:var(--text2);margin-bottom:3px;font-weight:500}
+  .month-cell .mv{font-size:12px;font-weight:600;color:var(--text)}
+  .month-cell.selected .mn,.month-cell.selected .mv{color:var(--purple-800)}
+  .month-cell.has-data .mn{color:var(--teal-600)}.month-cell.has-data .mv{color:var(--teal-800)}
+  .month-cell.has-data.selected .mn,.month-cell.has-data.selected .mv{color:var(--teal-800)}
+  .detail-panel{background:var(--purple-50);border-radius:var(--radius-lg);padding:14px 16px;margin-bottom:12px;border:0.5px solid #AFA9EC}
+  .detail-panel h4{font-size:13px;font-weight:600;color:var(--purple-800);margin-bottom:12px}
+  .inp-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .inp-row label{font-size:12px;color:var(--text2);display:block;margin-bottom:3px}
+  .inp-row input,.inp-row select{width:100%;padding:7px 9px;border:0.5px solid var(--border2);border-radius:var(--radius);font-size:13px;background:var(--bg2);color:var(--text);font-family:inherit}
+  .inp-row input:focus,.inp-row select:focus{outline:none;border-color:var(--purple-600)}
+  .rrow{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:0.5px solid var(--border);font-size:13px}
+  .rrow:last-child{border-bottom:none}
+  .rl{color:var(--text2)}.rv{font-weight:600}
+  .pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+  .pill-g{background:var(--teal-50);color:var(--teal-800)}
+  .pill-r{background:var(--red-50);color:var(--red-800)}
+  .pill-a{background:var(--amber-50);color:var(--amber-800)}
+  .pill-p{background:var(--purple-50);color:var(--purple-800)}
+  .prog-wrap{background:var(--bg3);border-radius:6px;height:16px;overflow:hidden;margin:6px 0}
+  .prog-bar{height:100%;border-radius:6px;transition:width .4s}
+  .sem{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border-radius:var(--radius);margin-bottom:6px}
+  .sem-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:2px}
+  .sem-g{background:var(--teal-50);border:0.5px solid #5DCAA5}
+  .sem-g .sem-dot{background:var(--teal-400)}
+  .sem-g .sem-title{color:var(--teal-800)}.sem-g .sem-sub{color:var(--teal-600)}
+  .sem-a{background:var(--amber-50);border:0.5px solid #EF9F27}
+  .sem-a .sem-dot{background:var(--amber-400)}
+  .sem-a .sem-title{color:var(--amber-800)}.sem-a .sem-sub{color:var(--amber-600)}
+  .sem-r{background:var(--red-50);border:0.5px solid #F09595}
+  .sem-r .sem-dot{background:var(--red-400)}
+  .sem-r .sem-title{color:var(--red-800)}.sem-r .sem-sub{color:var(--red-600)}
+  .sem-title{font-size:12px;font-weight:600}
+  .sem-sub{font-size:11px;margin-top:2px}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px;font-size:11px;color:var(--text2)}
+  .legend span{display:flex;align-items:center;gap:4px}
+  .lsq{width:9px;height:9px;border-radius:2px}
+  .oblig-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:0.5px solid var(--border);font-size:12px}
+  .oblig-item:last-child{border-bottom:none}
+  .oblig-date{min-width:58px;padding:3px 7px;border-radius:var(--radius);text-align:center;font-size:11px;font-weight:600}
+  .od-r{background:var(--red-50);color:var(--red-600)}
+  .od-a{background:var(--amber-50);color:var(--amber-600)}
+  .od-p{background:var(--purple-50);color:var(--purple-600)}
+  .od-g{background:var(--teal-50);color:var(--teal-600)}
+  .tip{background:var(--teal-50);border-radius:var(--radius);padding:10px 14px;font-size:13px;color:var(--teal-600);margin-top:10px;line-height:1.6}
+  .warn{background:var(--amber-50);border-radius:var(--radius);padding:10px 14px;font-size:13px;color:var(--amber-600);margin-top:10px;line-height:1.6}
+  .btn{padding:7px 14px;border:0.5px solid var(--border2);border-radius:var(--radius);font-size:13px;cursor:pointer;background:var(--bg2);color:var(--text);font-family:inherit;display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+  .btn:hover{background:var(--bg3)}
+  .btn-primary{background:var(--purple-600);color:#fff;border-color:var(--purple-600)}
+  .btn-primary:hover{background:var(--purple-800)}
+  @media(max-width:600px){
+    .layout{flex-direction:column}
+    .sidebar{position:static;display:flex;flex-wrap:wrap;gap:4px;min-width:unset;width:100%}
+    .side-btn{width:auto;flex:1}
+    .month-grid{grid-template-columns:repeat(4,1fr)}
+    .inp-g{grid-template-columns:1fr}
+    .krow{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<div class="app-wrap">
+
+  <div class="topbar">
+    <div class="brand"><div class="brand-dot"></div> Gestor de Negócio ENI</div>
+    <div class="topbar-right">
+      <div class="year-tabs">
+        <button class="year-tab active" onclick="setAno(2025,this)">2025</button>
+        <button class="year-tab" onclick="setAno(2026,this)">2026</button>
+      </div>
+      <button class="export-btn" onclick="exportExcel()"><i class="ti ti-file-spreadsheet"></i> Exportar Excel</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="sidebar">
+      <button class="side-btn active" onclick="showPage('mapa',this)"><i class="ti ti-calendar"></i> Mapa anual</button>
+      <button class="side-btn" onclick="showPage('saude',this)"><i class="ti ti-activity"></i> Saúde</button>
+      <button class="side-btn" onclick="showPage('cashflow',this)"><i class="ti ti-chart-line"></i> Cash flow</button>
+      <button class="side-btn" onclick="showPage('impostos',this)"><i class="ti ti-receipt"></i> Impostos</button>
+      <button class="side-btn" onclick="showPage('fundo',this)"><i class="ti ti-shield"></i> Emergência</button>
+      <button class="side-btn" onclick="showPage('instrucoes',this)"><i class="ti ti-book"></i> Instruções</button>
+    </div>
+
+    <div class="content">
+
+      <!-- MAPA ANUAL -->
+      <div id="page-mapa" class="page active">
+        <div class="sec" id="mapa-sec-title">Mapa anual 2025 — clica num mês para registar dados</div>
+        <div class="month-grid" id="month-grid"></div>
+        <div class="detail-panel" id="detail-panel" style="display:none">
+          <h4 id="detail-title">Janeiro 2025</h4>
+          <div class="inp-g">
+            <div class="inp-row"><label>Faturação (€)</label><input type="number" id="d-fat" value="0" min="0" oninput="saveMonth()"></div>
+            <div class="inp-row"><label>Despesas negócio (€)</label><input type="number" id="d-desp" value="0" min="0" oninput="saveMonth()"></div>
+            <div class="inp-row"><label>IVA liquidado (€)</label><input type="number" id="d-ival" value="0" min="0" oninput="saveMonth()"></div>
+            <div class="inp-row"><label>IVA dedutível (€)</label><input type="number" id="d-ivad" value="0" min="0" oninput="saveMonth()"></div>
+            <div class="inp-row"><label>Poupança fundo emergência (€)</label><input type="number" id="d-poup" value="0" min="0" oninput="saveMonth()"></div>
+            <div class="inp-row"><label>Nota do mês</label><input type="text" id="d-nota" placeholder="Opcional…" oninput="saveMonth()"></div>
+          </div>
+          <div style="margin-top:10px;padding-top:10px;border-top:0.5px solid #AFA9EC">
+            <div class="rrow"><span class="rl">Resultado do mês</span><span class="rv" id="d-res">—</span></div>
+            <div class="rrow"><span class="rl">Acumulado anual</span><span class="rv" id="d-ac">—</span></div>
+            <div class="rrow"><span class="rl">Saldo IVA do trimestre</span><span class="rv" id="d-iva-tri">—</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3><i class="ti ti-chart-bar"></i> Faturação vs despesas</h3>
+          <div class="legend">
+            <span><span class="lsq" style="background:#7F77DD"></span>Faturação</span>
+            <span><span class="lsq" style="background:#F0997B"></span>Despesas</span>
+          </div>
+          <div style="position:relative;width:100%;height:200px">
+            <canvas id="chart-anual" role="img" aria-label="Gráfico de faturação e despesas mensais"></canvas>
+          </div>
+        </div>
+        <div class="krow">
+          <div class="kpi"><div class="kl">Faturação total</div><div class="kv" id="k-fat">0 €</div></div>
+          <div class="kpi"><div class="kl">Despesas totais</div><div class="kv" id="k-desp">0 €</div></div>
+          <div class="kpi"><div class="kl">Resultado líquido</div><div class="kv" id="k-res">0 €</div></div>
+          <div class="kpi"><div class="kl">Melhor mês</div><div class="kv" id="k-best">—</div></div>
+        </div>
+      </div>
+
+      <!-- SAÚDE -->
+      <div id="page-saude" class="page">
+        <div class="sec">Semáforo de saúde financeira</div>
+        <div class="krow">
+          <div class="kpi"><div class="kl">Faturação média/mês</div><div class="kv" id="s-fat-med">—</div></div>
+          <div class="kpi"><div class="kl">Margem líquida</div><div class="kv" id="s-marg">—</div></div>
+          <div class="kpi"><div class="kl">Meses registados</div><div class="kv" id="s-meses">—</div></div>
+        </div>
+        <div class="card">
+          <h3><i class="ti ti-settings"></i> Referência pessoal</h3>
+          <div class="inp-g">
+            <div class="inp-row"><label>Despesas pessoais/mês (€)</label><input type="number" id="s-pess" value="1200" oninput="calcSaude()"></div>
+            <div class="inp-row"><label>Reserva em caixa atual (€)</label><input type="number" id="s-caixa" value="2000" oninput="calcSaude()"></div>
+          </div>
+        </div>
+        <div id="sem-list"></div>
+      </div>
+
+      <!-- CASH FLOW -->
+      <div id="page-cashflow" class="page">
+        <div class="sec">Cash flow — movimentos previstos</div>
+        <div class="card">
+          <h3><i class="ti ti-chart-line"></i> Evolução do saldo</h3>
+          <div class="legend"><span><span class="lsq" style="background:#1D9E75"></span>Saldo acumulado</span></div>
+          <div style="position:relative;width:100%;height:180px"><canvas id="chart-cf" role="img" aria-label="Gráfico de cash flow"></canvas></div>
+        </div>
+        <div class="card">
+          <h3><i class="ti ti-plus"></i> Registar movimento</h3>
+          <div class="inp-g">
+            <div class="inp-row"><label>Descrição</label><input type="text" id="cf-desc" placeholder="Ex: Fatura cliente A"></div>
+            <div class="inp-row"><label>Valor (€)</label><input type="number" id="cf-val" value="0" min="0"></div>
+            <div class="inp-row"><label>Tipo</label><select id="cf-tipo"><option value="e">Entrada (recebimento)</option><option value="s">Saída (pagamento)</option></select></div>
+            <div class="inp-row"><label>Data prevista</label><input type="date" id="cf-data" value="2025-01-01"></div>
+          </div>
+          <button class="btn" onclick="addCF()" style="margin-top:8px"><i class="ti ti-plus"></i> Adicionar</button>
+        </div>
+        <div class="card">
+          <h3><i class="ti ti-list"></i> Movimentos</h3>
+          <div id="cf-lista"><div style="font-size:13px;color:var(--text2)">Sem movimentos. Usa o formulário acima.</div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <div style="flex:1;background:var(--teal-50);border-radius:var(--radius);padding:9px 12px"><div style="font-size:11px;color:var(--teal-600)">Total entradas</div><div style="font-size:16px;font-weight:600;color:var(--teal-800)" id="cf-te">0,00 €</div></div>
+            <div style="flex:1;background:var(--red-50);border-radius:var(--radius);padding:9px 12px"><div style="font-size:11px;color:var(--red-600)">Total saídas</div><div style="font-size:16px;font-weight:600;color:var(--red-800)" id="cf-ts">0,00 €</div></div>
+            <div style="flex:1;background:var(--purple-50);border-radius:var(--radius);padding:9px 12px"><div style="font-size:11px;color:var(--purple-600)">Saldo final</div><div style="font-size:16px;font-weight:600;color:var(--purple-800)" id="cf-sal">0,00 €</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- IMPOSTOS -->
+      <div id="page-impostos" class="page">
+        <div class="sec">Obrigações fiscais — calendário</div>
+        <div class="card"><h3><i class="ti ti-calendar-event"></i> Datas-limite</h3><div id="oblig-list"></div></div>
+        <div class="sec">Reserva mensal de impostos</div>
+        <div class="card">
+          <div class="inp-row" style="margin-bottom:12px"><label>Coeficiente de atividade</label>
+            <select id="imp-coef" onchange="calcImpostos()">
+              <option value="0.75">0,75 — serviços gerais</option>
+              <option value="0.35">0,35 — hotelaria / restauração</option>
+              <option value="0.15">0,15 — comércio / produtos</option>
+            </select>
+          </div>
+          <div id="imp-resultados"></div>
+        </div>
+        <div class="sec">Simulação de IRS</div>
+        <div class="card">
+          <div class="inp-g">
+            <div class="inp-row"><label>Rendimento bruto anual (€)</label><input type="number" id="irs-rend" value="30000" oninput="calcIRS()"></div>
+            <div class="inp-row"><label>Deduções à coleta (€)</label><input type="number" id="irs-ded" value="250" oninput="calcIRS()"></div>
+            <div class="inp-row"><label>Retenção na fonte paga (€)</label><input type="number" id="irs-ret" value="0" oninput="calcIRS()"></div>
+            <div class="inp-row"><label>Coeficiente</label><select id="irs-coef" onchange="calcIRS()"><option value="0.75">0,75</option><option value="0.35">0,35</option><option value="0.15">0,15</option></select></div>
+          </div>
+          <div id="irs-resultados" style="margin-top:10px"></div>
+        </div>
+      </div>
+
+      <!-- FUNDO EMERGÊNCIA -->
+      <div id="page-fundo" class="page">
+        <div class="sec">Fundo de emergência</div>
+        <div class="card">
+          <div class="inp-g">
+            <div class="inp-row"><label>Despesas negócio/mês (€)</label><input type="number" id="fe-desp" value="600" oninput="calcFundo()"></div>
+            <div class="inp-row"><label>Despesas pessoais/mês (€)</label><input type="number" id="fe-pess" value="1200" oninput="calcFundo()"></div>
+            <div class="inp-row"><label>Meses de cobertura desejados</label>
+              <select id="fe-cob" onchange="calcFundo()">
+                <option value="2">2 meses — mínimo</option>
+                <option value="3" selected>3 meses — confortável</option>
+                <option value="6">6 meses — seguro</option>
+                <option value="12">12 meses — conservador</option>
+              </select>
+            </div>
+            <div class="inp-row"><label>Já guardado (€)</label><input type="number" id="fe-atual" value="1000" oninput="calcFundo()"></div>
+            <div class="inp-row"><label>Poupança mensal (€)</label><input type="number" id="fe-poup" value="200" oninput="calcFundo()"></div>
+            <div class="inp-row"><label>Rendimento da poupança (%/ano)</label><input type="number" id="fe-juro" value="3" step="0.1" oninput="calcFundo()"></div>
+          </div>
+        </div>
+        <div class="krow">
+          <div class="kpi"><div class="kl">Objetivo total</div><div class="kv" id="fe-obj">—</div></div>
+          <div class="kpi"><div class="kl">Já guardado</div><div class="kv" id="fe-guard">—</div></div>
+          <div class="kpi"><div class="kl">Falta</div><div class="kv" id="fe-falta">—</div></div>
+          <div class="kpi"><div class="kl">Conclusão estimada</div><div class="kv" id="fe-data">—</div></div>
+        </div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:4px" id="fe-pct-txt">0% concluído</div>
+        <div class="prog-wrap"><div class="prog-bar" id="fe-prog" style="background:var(--teal-400);width:0%"></div></div>
+        <div class="card" style="margin-top:12px">
+          <h3><i class="ti ti-chart-line"></i> Evolução do fundo desde jan 2025</h3>
+          <div class="legend"><span><span class="lsq" style="background:#1D9E75"></span>Saldo</span><span><span class="lsq" style="background:#AFA9EC;border:1px dashed #7F77DD"></span>Objetivo</span></div>
+          <div style="position:relative;width:100%;height:180px"><canvas id="chart-fundo" role="img" aria-label="Evolução do fundo de emergência desde janeiro 2025"></canvas></div>
+        </div>
+        <div class="card">
+          <h3><i class="ti ti-list"></i> Plano mês a mês — desde jan 2025</h3>
+          <div id="fe-tabela"></div>
+        </div>
+      </div>
+
+      <!-- INSTRUÇÕES -->
+      <div id="page-instrucoes" class="page">
+        <div class="sec">Como usar esta ferramenta</div>
+        <div class="card">
+          <h3><i class="ti ti-calendar"></i> Mapa anual</h3>
+          <p style="font-size:13px;color:var(--text2);line-height:1.7">Clica em qualquer mês para abrir o painel de registo. Introduz a <strong>faturação</strong> (valor que cobras aos clientes, sem IVA), as <strong>despesas</strong> do negócio, o <strong>IVA</strong> das faturas emitidas e das compras, e a poupança que fizeste para o fundo de emergência. Os meses com dados ficam marcados a verde. Podes alternar entre 2025 e 2026 no topo.</p>
+        </div>
+        <div class="card">
+          <h3><i class="ti ti-activity"></i> Saúde financeira</h3>
+          <p style="font-size:13px;color:var(--text2);line-height:1.7">Avalia automaticamente 4 indicadores: <strong>margem líquida</strong> (o que sobra depois de despesas e impostos), <strong>reserva para impostos</strong>, <strong>fundo de emergência</strong> e <strong>faturação registada</strong>. Verde = saudável, laranja = atenção, vermelho = actua agora. Introduz as tuas despesas pessoais e o valor em caixa para um diagnóstico preciso.</p>
+        </div>
+        <div class="card">
+          <h3><i class="ti ti-chart-line"></i> Cash flow</h3>
+          <p style="font-size:13px;color:var(--text2);line-height:1.7">Regista entradas (recebimentos de clientes) e saídas (pagamentos) com a data prevista. O gráfico mostra o saldo acumulado ao longo do ano — assim vês antecipadamente se há meses em risco de ficares sem dinheiro em caixa antes de receberes.</p>
+        </div>
+        <div class="card">
+          <h3><i class="ti ti-receipt"></i> Impostos</h3>
+          <p style="font-size:13px;color:var(--text2);line-height:1.7">Mostra as próximas datas fiscais (IVA, IRS, SAFT) com código de cores por urgência. Calcula quanto tens de separar por mês para IRS e Segurança Social, com base na tua faturação média. O simulador de IRS dá uma estimativa do imposto anual a pagar.</p>
+          <div class="warn" style="margin-top:8px"><i class="ti ti-alert-triangle"></i> Os valores são estimativas. Confirma sempre com o teu contabilista antes de tomar decisões.</div>
+        </div>
+        <div class="card">
+          <h3><i class="ti ti-shield"></i> Fundo de emergência</h3>
+          <p style="font-size:13px;color:var(--text2);line-height:1.7">Define o teu objetivo (despesas × meses de cobertura), regista o que já tens guardado e a poupança mensal disponível. A ferramenta calcula quando atinges o objetivo e mostra o plano mês a mês desde janeiro 2025. Mantém este fundo numa conta separada — nunca o mistures com o dinheiro do dia-a-dia.</p>
+        </div>
+        <div class="card">
+          <h3><i class="ti ti-file-spreadsheet"></i> Exportar para Excel</h3>
+          <p style="font-size:13px;color:var(--text2);line-height:1.7">Clica em "Exportar Excel" no topo para descarregar todos os dados mensais que registaste num ficheiro .xlsx, com separadores por ano. Os dados ficam guardados no browser enquanto a página estiver aberta — por isso exporta regularmente para não perder informação.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const MESES=["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+const MESES_F=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const TRIM=[[0,1,2],[3,4,5],[6,7,8],[9,10,11]];
+const fmt=(v,d=2)=>v.toLocaleString("pt-PT",{minimumFractionDigits:d,maximumFractionDigits:d});
+const fE=v=>fmt(v)+" €";
+
+let anoAtivo=2025;
+let mesSel=-1;
+const dados={};
+for(let a=2025;a<=2026;a++)dados[a]=Array.from({length:12},()=>({fat:0,desp:0,ival:0,ivad:0,poup:0,nota:""}));
+const cfData=[];
+let chartAnual=null,chartCF=null,chartFundo=null;
+
+function setAno(a,btn){
+  anoAtivo=a;mesSel=-1;
+  document.querySelectorAll(".year-tab").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("detail-panel").style.display="none";
+  document.getElementById("mapa-sec-title").textContent="Mapa anual "+a+" — clica num mês para registar dados";
+  renderGrid();renderChartAnual();renderKPIs();
+}
+
+function showPage(id,btn){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".side-btn").forEach(b=>b.classList.remove("active"));
+  document.getElementById("page-"+id).classList.add("active");
+  btn.classList.add("active");
+  if(id==="saude")calcSaude();
+  if(id==="cashflow"){renderChartCF();renderCFList();}
+  if(id==="impostos"){calcImpostos();calcIRS();buildObrig();}
+  if(id==="fundo")calcFundo();
+}
+
+function renderGrid(){
+  const g=document.getElementById("month-grid");g.innerHTML="";
+  MESES.forEach((m,i)=>{
+    const d=dados[anoAtivo][i];
+    const hasData=d.fat>0||d.desp>0;
+    const div=document.createElement("div");
+    div.className="month-cell"+(hasData?" has-data":"")+(i===mesSel?" selected":"");
+    div.innerHTML=`<div class="mn">${m}</div><div class="mv">${hasData?fmt(d.fat,0)+"€":"—"}</div>`;
+    if(d.nota&&hasData)div.title=d.nota;
+    div.onclick=()=>selectMonth(i);
+    g.appendChild(div);
+  });
+}
+
+function selectMonth(i){
+  mesSel=i;
+  const d=dados[anoAtivo][i];
+  document.getElementById("detail-panel").style.display="block";
+  document.getElementById("detail-title").textContent=MESES_F[i]+" "+anoAtivo;
+  document.getElementById("d-fat").value=d.fat||0;
+  document.getElementById("d-desp").value=d.desp||0;
+  document.getElementById("d-ival").value=d.ival||0;
+  document.getElementById("d-ivad").value=d.ivad||0;
+  document.getElementById("d-poup").value=d.poup||0;
+  document.getElementById("d-nota").value=d.nota||"";
+  renderGrid();updateDetailCalc();
+}
+
+function saveMonth(){
+  if(mesSel<0)return;
+  const d=dados[anoAtivo][mesSel];
+  d.fat=parseFloat(document.getElementById("d-fat").value)||0;
+  d.desp=parseFloat(document.getElementById("d-desp").value)||0;
+  d.ival=parseFloat(document.getElementById("d-ival").value)||0;
+  d.ivad=parseFloat(document.getElementById("d-ivad").value)||0;
+  d.poup=parseFloat(document.getElementById("d-poup").value)||0;
+  d.nota=document.getElementById("d-nota").value||"";
+  updateDetailCalc();renderGrid();renderChartAnual();renderKPIs();
+}
+
+function updateDetailCalc(){
+  if(mesSel<0)return;
+  const d=dados[anoAtivo][mesSel];
+  const res=d.fat-d.desp;
+  let ac=0;for(let i=0;i<=mesSel;i++)ac+=dados[anoAtivo][i].fat-dados[anoAtivo][i].desp;
+  const tri=TRIM.findIndex(t=>t.includes(mesSel));
+  const ivaTri=TRIM[tri].reduce((s,i)=>s+dados[anoAtivo][i].ival-dados[anoAtivo][i].ivad,0);
+  const resEl=document.getElementById("d-res");
+  resEl.textContent=fE(res);resEl.style.color=res>=0?"var(--teal-800)":"var(--red-800)";
+  document.getElementById("d-ac").textContent=fE(ac);
+  const ivaEl=document.getElementById("d-iva-tri");
+  ivaEl.innerHTML=ivaTri>0?`<span class="pill pill-r">A pagar: ${fE(ivaTri)}</span>`:ivaTri<0?`<span class="pill pill-g">A recuperar: ${fE(Math.abs(ivaTri))}</span>`:`<span class="pill pill-p">Equilibrado</span>`;
+}
+
+function renderChartAnual(){
+  const fats=dados[anoAtivo].map(d=>Math.round(d.fat*100)/100);
+  const desps=dados[anoAtivo].map(d=>Math.round(d.desp*100)/100);
+  const ctx=document.getElementById("chart-anual").getContext("2d");
+  if(chartAnual)chartAnual.destroy();
+  chartAnual=new Chart(ctx,{type:"bar",data:{labels:MESES,datasets:[
+    {label:"Faturação",data:fats,backgroundColor:"#AFA9EC",borderColor:"#7F77DD",borderWidth:1},
+    {label:"Despesas",data:desps,backgroundColor:"#F0997B",borderColor:"#D85A30",borderWidth:1}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+": "+fE(c.raw)}}},scales:{x:{ticks:{autoSkip:false,font:{size:10}},grid:{display:false}},y:{ticks:{callback:v=>fmt(v,0)+"€",font:{size:10}},grid:{color:"rgba(0,0,0,0.05)"}}}}});
+}
+
+function renderKPIs(){
+  const ds=dados[anoAtivo];
+  const totFat=ds.reduce((s,d)=>s+d.fat,0);
+  const totDesp=ds.reduce((s,d)=>s+d.desp,0);
+  const res=totFat-totDesp;
+  let bestIdx=0,bestVal=-Infinity;
+  ds.forEach((d,i)=>{if(d.fat>bestVal){bestVal=d.fat;bestIdx=i;}});
+  document.getElementById("k-fat").textContent=fE(totFat);
+  document.getElementById("k-desp").textContent=fE(totDesp);
+  const resEl=document.getElementById("k-res");
+  resEl.textContent=fE(res);resEl.style.color=res>=0?"var(--teal-800)":"var(--red-800)";
+  document.getElementById("k-best").textContent=bestVal>0?MESES[bestIdx]:"—";
+}
+
+function calcSaude(){
+  const ds=dados[anoAtivo];
+  const mesesCom=ds.filter(d=>d.fat>0).length||1;
+  const fatM=ds.reduce((s,d)=>s+d.fat,0)/mesesCom;
+  const despM=ds.reduce((s,d)=>s+d.desp,0)/mesesCom;
+  const pess=parseFloat(document.getElementById("s-pess").value)||1200;
+  const caixa=parseFloat(document.getElementById("s-caixa").value)||0;
+  const rc=fatM*0.75;
+  const taxa=rc<7703?0.1325:rc<16472?0.23:rc<27146?0.3275:0.37;
+  const irsM=rc*taxa;
+  const ssM=fatM*0.7/3*0.214;
+  const impM=irsM+ssM;
+  const marg=fatM>0?((fatM-despM-impM)/fatM)*100:0;
+  const fundoNec=(despM+pess)*2;
+  document.getElementById("s-fat-med").textContent=fE(fatM);
+  const margEl=document.getElementById("s-marg");
+  margEl.textContent=fmt(marg,1)+"%";
+  margEl.style.color=marg>25?"var(--teal-800)":marg>10?"var(--amber-800)":"var(--red-800)";
+  document.getElementById("s-meses").textContent=ds.filter(d=>d.fat>0).length+"/12";
+  const sems=[
+    {cls:marg>25?"g":marg>10?"a":"r",t:"Margem líquida",s:fmt(marg,1)+"% — "+(marg>25?"saudável (acima de 25%)":marg>10?"atenção (entre 10% e 25%)":"crítico (abaixo de 10%)")},
+    {cls:caixa>=impM*2?"g":caixa>=impM?"a":"r",t:"Reserva para impostos",s:"Necessário/mês: "+fE(impM)+" — em caixa: "+fE(caixa)},
+    {cls:caixa>=fundoNec?"g":caixa>=fundoNec*0.5?"a":"r",t:"Fundo de emergência",s:"Objetivo mínimo (2 meses): "+fE(fundoNec)},
+    {cls:mesesCom>=3?"g":mesesCom>=1?"a":"r",t:"Dados registados",s:mesesCom+" meses com faturação em "+anoAtivo+" — vai ao Mapa anual para registar"},
+  ];
+  document.getElementById("sem-list").innerHTML=sems.map(s=>`<div class="sem sem-${s.cls}"><div class="sem-dot"></div><div><div class="sem-title">${s.t}</div><div class="sem-sub">${s.s}</div></div></div>`).join("");
+}
+
+function addCF(){
+  const desc=document.getElementById("cf-desc").value||"Movimento";
+  const val=parseFloat(document.getElementById("cf-val").value)||0;
+  const tipo=document.getElementById("cf-tipo").value;
+  const data=document.getElementById("cf-data").value||"2025-01-01";
+  cfData.push({desc,val,tipo,data});
+  cfData.sort((a,b)=>a.data.localeCompare(b.data));
+  renderCFList();renderChartCF();
+  document.getElementById("cf-desc").value="";
+  document.getElementById("cf-val").value=0;
+}
+
+function removeCF(i){cfData.splice(i,1);renderCFList();renderChartCF();}
+
+function renderCFList(){
+  const lista=document.getElementById("cf-lista");
+  let te=0,ts=0,sal=0;
+  if(!cfData.length){lista.innerHTML='<div style="font-size:13px;color:var(--text2)">Sem movimentos. Usa o formulário acima.</div>';}
+  else{
+    lista.innerHTML=cfData.map((it,i)=>{
+      const e=it.tipo==="e";
+      if(e)te+=it.val;else ts+=it.val;sal=te-ts;
+      const dt=it.data.slice(5).split("-").reverse().join("/");
+      return`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:0.5px solid var(--border);font-size:12px">
+        <span style="color:var(--text2);min-width:55px">${dt}</span>
+        <span style="flex:1">${it.desc}</span>
+        <span style="font-weight:600;color:${e?"var(--teal-800)":"var(--red-800)"}">${e?"+":"-"}${fE(it.val)}</span>
+        <span class="pill ${e?"pill-g":"pill-r"}">${e?"Entrada":"Saída"}</span>
+        <button onclick="removeCF(${i})" style="background:none;border:none;cursor:pointer;color:var(--text2);font-size:14px;padding:0 2px" title="Remover"><i class="ti ti-x"></i></button>
+      </div>`;
+    }).join("");
+  }
+  document.getElementById("cf-te").textContent=fE(te);
+  document.getElementById("cf-ts").textContent=fE(ts);
+  const salEl=document.getElementById("cf-sal");
+  salEl.textContent=fE(te-ts);salEl.style.color=te-ts>=0?"var(--teal-800)":"var(--red-800)";
+}
+
+function renderChartCF(){
+  const labels=[];const saldos=[];let s=0;
+  for(let i=0;i<12;i++){
+    const d=new Date(2025,i,1);
+    labels.push(MESES[i]+" '"+String(d.getFullYear()).slice(2));
+    cfData.filter(it=>{const dm=new Date(it.data);return dm.getFullYear()===2025&&dm.getMonth()===i;})
+      .forEach(it=>{if(it.tipo==="e")s+=it.val;else s-=it.val;});
+    saldos.push(Math.round(s*100)/100);
+  }
+  const ctx=document.getElementById("chart-cf").getContext("2d");
+  if(chartCF)chartCF.destroy();
+  chartCF=new Chart(ctx,{type:"line",data:{labels,datasets:[{label:"Saldo",data:saldos,borderColor:"#1D9E75",backgroundColor:"rgba(29,158,117,0.1)",fill:true,tension:0.3,pointRadius:3,pointBackgroundColor:"#1D9E75"}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fE(c.raw)}}},scales:{x:{ticks:{autoSkip:false,font:{size:10}},grid:{display:false}},y:{ticks:{callback:v=>fmt(v,0)+"€",font:{size:10}},grid:{color:"rgba(0,0,0,0.05)"}}}}});
+}
+
+function buildObrig(){
+  const hoje=new Date();
+  const obs=[
+    {data:new Date(2025,4,31),desc:"Entrega IVA — 1º trimestre 2025",ref:"jan–mar 2025"},
+    {data:new Date(2025,5,30),desc:"Entrega declaração IRS 2024",ref:"prazo geral cat. B"},
+    {data:new Date(2025,7,31),desc:"Entrega IVA — 2º trimestre 2025",ref:"abr–jun 2025"},
+    {data:new Date(2025,9,30),desc:"Entrega IVA — 3º trimestre 2025",ref:"jul–set 2025"},
+    {data:new Date(2026,1,28),desc:"Entrega IVA — 4º trimestre 2025",ref:"out–dez 2025"},
+    {data:new Date(2026,4,31),desc:"Entrega IVA — 1º trimestre 2026",ref:"jan–mar 2026"},
+    {data:new Date(2026,5,30),desc:"Entrega declaração IRS 2025",ref:"prazo geral cat. B"},
+    {data:new Date(2026,7,31),desc:"Entrega IVA — 2º trimestre 2026",ref:"abr–jun 2026"},
+  ];
+  document.getElementById("oblig-list").innerHTML=obs.sort((a,b)=>a.data-b.data).map(o=>{
+    const diff=Math.round((o.data-hoje)/86400000);
+    const cls=diff<0?"od-g":diff<15?"od-r":diff<45?"od-a":"od-p";
+    const lbl=diff<0?"Passou":diff===0?"Hoje":diff+"d";
+    return`<div class="oblig-item"><span class="oblig-date ${cls}">${lbl}</span><div><div style="font-weight:600;font-size:13px">${o.desc}</div><div style="color:var(--text2);font-size:11px">${o.ref}</div></div></div>`;
+  }).join("");
+}
+
+function calcImpostos(){
+  const ds=dados[anoAtivo];
+  const mesesCom=ds.filter(d=>d.fat>0).length||1;
+  const fatM=ds.reduce((s,d)=>s+d.fat,0)/mesesCom;
+  const coef=parseFloat(document.getElementById("imp-coef").value);
+  const rc=fatM*coef;
+  const taxa=rc<7703?0.1325:rc<16472?0.23:rc<27146?0.3275:0.37;
+  const irsM=Math.max(0,rc*taxa);
+  const ssM=fatM*0.7/3*0.214;
+  const ivaM=Math.max(0,ds.reduce((s,d)=>s+d.ival-d.ivad,0)/4);
+  const total=irsM+ssM+ivaM;
+  document.getElementById("imp-resultados").innerHTML=`
+    <div class="rrow"><span class="rl">Faturação média mensal</span><span class="rv">${fE(fatM)}</span></div>
+    <div class="rrow"><span class="rl">IRS a reservar por mês</span><span class="rv">${fE(irsM)}</span></div>
+    <div class="rrow"><span class="rl">Segurança Social por mês</span><span class="rv">${fE(ssM)}</span></div>
+    <div class="rrow"><span class="rl">IVA médio por trimestre</span><span class="rv">${fE(ivaM)}</span></div>
+    <div style="background:var(--red-50);border-radius:var(--radius);padding:10px 14px;margin-top:10px">
+      <div style="font-size:11px;color:var(--red-600);margin-bottom:3px">Total a separar por mês</div>
+      <div style="font-size:22px;font-weight:600;color:var(--red-800)">${fE(total)}</div>
+    </div>`;
+}
+
+function calcIRS(){
+  const rend=parseFloat(document.getElementById("irs-rend").value)||0;
+  const ded=parseFloat(document.getElementById("irs-ded").value)||0;
+  const ret=parseFloat(document.getElementById("irs-ret").value)||0;
+  const coef=parseFloat(document.getElementById("irs-coef").value);
+  const rc=rend*coef;
+  const taxas=[{m:0,t:0.1325,p:0},{m:7703,t:0.18,p:408},{m:11623,t:0.23,p:989},{m:16472,t:0.26,p:1483},{m:21321,t:0.3275,p:3146},{m:27146,t:0.37,p:4571},{m:39791,t:0.435,p:7158},{m:51997,t:0.45,p:7937},{m:81199,t:0.48,p:10393}];
+  let coleta=0,taxa=0;
+  for(const t of taxas){if(rc>t.m){taxa=t.t;coleta=rc*t.t-t.p;}}
+  coleta=Math.max(0,coleta);
+  const apagar=Math.max(0,coleta-ded-ret);
+  document.getElementById("irs-resultados").innerHTML=`
+    <div class="rrow"><span class="rl">Rendimento coletável</span><span class="rv">${fE(rc)}</span></div>
+    <div class="rrow"><span class="rl">Taxa aplicada</span><span class="rv">${fmt(taxa*100,2)}%</span></div>
+    <div class="rrow"><span class="rl">Total coleta</span><span class="rv">${fE(coleta)}</span></div>
+    <div class="rrow"><span class="rl">Deduções à coleta</span><span class="rv">-${fE(ded)}</span></div>
+    <div class="rrow"><span class="rl">Retenção na fonte</span><span class="rv">-${fE(ret)}</span></div>
+    <div style="background:var(--purple-50);border-radius:var(--radius);padding:10px 14px;margin-top:10px">
+      <div style="font-size:11px;color:var(--purple-600);margin-bottom:3px">IRS estimado a pagar</div>
+      <div style="font-size:22px;font-weight:600;color:var(--purple-800)">${fE(apagar)}</div>
+    </div>
+    <div style="background:var(--teal-50);border-radius:var(--radius);padding:10px 14px;margin-top:8px">
+      <div style="font-size:11px;color:var(--teal-600);margin-bottom:3px">A separar por mês</div>
+      <div style="font-size:18px;font-weight:600;color:var(--teal-800)">${fE(apagar/12)}/mês</div>
+    </div>`;
+}
+
+function calcFundo(){
+  const desp=parseFloat(document.getElementById("fe-desp").value)||0;
+  const pess=parseFloat(document.getElementById("fe-pess").value)||0;
+  const cob=parseInt(document.getElementById("fe-cob").value)||3;
+  const atual=parseFloat(document.getElementById("fe-atual").value)||0;
+  const poup=parseFloat(document.getElementById("fe-poup").value)||0;
+  const juroAnual=parseFloat(document.getElementById("fe-juro").value)||0;
+  const juroM=juroAnual/100/12;
+  const obj=(desp+pess)*cob;
+  const falta=Math.max(0,obj-atual);
+  const pct=Math.min(100,obj>0?atual/obj*100:100);
+  let mesesNec=0;
+  if(falta>0&&poup>0){mesesNec=juroM>0?Math.ceil(Math.log(1+(falta*juroM/poup))/Math.log(1+juroM)):Math.ceil(falta/poup);}
+  document.getElementById("fe-obj").textContent=fE(obj);
+  document.getElementById("fe-guard").textContent=fE(atual);
+  const fEl=document.getElementById("fe-falta");
+  fEl.textContent=fE(falta);fEl.style.color=falta>0?"var(--red-800)":"var(--teal-800)";
+  document.getElementById("fe-pct-txt").textContent=fmt(pct,1)+"% concluído";
+  document.getElementById("fe-prog").style.width=pct.toFixed(1)+"%";
+  const dEl=document.getElementById("fe-data");
+  if(falta<=0){dEl.textContent="Objetivo atingido";dEl.style.color="var(--teal-800)";}
+  else if(!poup){dEl.textContent="—";}
+  else{const d=new Date(2025,0+mesesNec,1);dEl.textContent=MESES[d.getMonth()]+" "+d.getFullYear();dEl.style.color=mesesNec<=12?"var(--teal-800)":mesesNec<=24?"var(--amber-800)":"var(--red-800)";}
+
+  const maxM=Math.min(Math.max(mesesNec,12),48);
+  const labels=[];const saldos=[];const objs=[];
+  let s=atual;
+  for(let i=0;i<=maxM;i++){
+    const d=new Date(2025,i,1);
+    labels.push(MESES[d.getMonth()]+"'"+String(d.getFullYear()).slice(2));
+    s=Math.min(obj,s*(1+juroM)+poup);
+    saldos.push(i===0?atual:Math.round(Math.min(obj,s)*100)/100);
+    objs.push(obj);
+  }
+  saldos[0]=atual;
+  const ctx=document.getElementById("chart-fundo").getContext("2d");
+  if(chartFundo)chartFundo.destroy();
+  chartFundo=new Chart(ctx,{type:"line",data:{labels,datasets:[
+    {label:"Saldo",data:saldos,borderColor:"#1D9E75",backgroundColor:"rgba(29,158,117,0.1)",fill:true,tension:0.3,pointRadius:2,pointBackgroundColor:"#1D9E75"},
+    {label:"Objetivo",data:objs,borderColor:"#7F77DD",borderDash:[5,4],borderWidth:1.5,pointRadius:0,fill:false,backgroundColor:"transparent"}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+": "+fE(c.raw)}}},scales:{x:{ticks:{autoSkip:true,maxTicksLimit:12,font:{size:10}},grid:{display:false}},y:{ticks:{callback:v=>fmt(v,0)+"€",font:{size:10}},grid:{color:"rgba(0,0,0,0.05)"},min:0}}}});
+
+  const tab=document.getElementById("fe-tabela");
+  const linhas=Math.min(mesesNec>0?mesesNec:12,36);
+  let sc=atual;tab.innerHTML="";
+  if(falta<=0){tab.innerHTML='<div style="font-size:13px;color:var(--text2);padding:10px 0">Objetivo já atingido — mantém o valor guardado.</div>';return;}
+  for(let i=1;i<=linhas;i++){
+    const d=new Date(2025,i-1,1);
+    sc=Math.min(obj,sc*(1+juroM)+poup);
+    const completo=sc>=obj;
+    const row=document.createElement("div");
+    row.style.cssText="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:0.5px solid var(--border);font-size:12px";
+    row.innerHTML=`<span style="min-width:20px;color:var(--text2);font-weight:600">${i}</span>
+      <span style="flex:1;color:var(--text2)">${MESES_F[d.getMonth()]} ${d.getFullYear()}</span>
+      <span style="color:var(--teal-600);font-weight:600">+${fE(poup)}</span>
+      <span class="pill ${completo?"pill-g":"pill-a"}">${fE(Math.round(sc*100)/100)}</span>`;
+    tab.appendChild(row);
+    if(completo)break;
+  }
+}
+
+function exportExcel(){
+  const wb=XLSX.utils.book_new();
+  for(const ano of[2025,2026]){
+    const ws_data=[["Mês","Faturação (€)","Despesas (€)","Resultado (€)","Acumulado (€)","IVA Liquidado (€)","IVA Dedutível (€)","Saldo IVA (€)","Poupança Fundo (€)","Nota"]];
+    let ac=0;
+    dados[ano].forEach((d,i)=>{
+      const res=d.fat-d.desp;ac+=res;
+      ws_data.push([MESES_F[i],d.fat,d.desp,res,ac,d.ival,d.ivad,d.ival-d.ivad,d.poup,d.nota]);
+    });
+    const ws=XLSX.utils.aoa_to_sheet(ws_data);
+    ws["!cols"]=[{wch:12},{wch:14},{wch:14},{wch:14},{wch:14},{wch:16},{wch:16},{wch:14},{wch:16},{wch:20}];
+    XLSX.utils.book_append_sheet(wb,ws,"Balanço "+ano);
+  }
+  if(cfData.length){
+    const cf_data=[["Data","Descrição","Tipo","Valor (€)"]];
+    cfData.forEach(it=>cf_data.push([it.data,it.desc,it.tipo==="e"?"Entrada":"Saída",it.val]));
+    const wsCF=XLSX.utils.aoa_to_sheet(cf_data);
+    XLSX.utils.book_append_sheet(wb,wsCF,"Cash Flow");
+  }
+  XLSX.writeFile(wb,"gestor-negocio-eni.xlsx");
+}
+
+renderGrid();renderChartAnual();renderKPIs();renderChartCF();buildObrig();calcImpostos();calcIRS();calcFundo();
+</script>
+</body>
+</html>
